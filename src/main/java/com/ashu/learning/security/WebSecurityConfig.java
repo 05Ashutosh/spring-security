@@ -26,7 +26,12 @@ public class WebSecurityConfig {
             )
             .authorizeHttpRequests(auth ->
                 auth
-                    .requestMatchers("/public/**")
+                    .requestMatchers(
+                        "/public/**",
+                        "/swagger-ui/**",
+                        "/v3/api-docs/**",
+                        "/swagger-ui.html"
+                    )
                     .permitAll()
                     .anyRequest()
                     .authenticated()

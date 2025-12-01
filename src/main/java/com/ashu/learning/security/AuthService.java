@@ -5,9 +5,14 @@ import com.ashu.learning.dto.auth.login.LoginResponseDTO;
 import com.ashu.learning.dto.auth.otp.VerifyOtpRequest;
 import com.ashu.learning.dto.auth.registration.RegistrationRequestDTO;
 import com.ashu.learning.dto.auth.registration.RegistrationResponseDTO;
+import com.ashu.learning.models.RefreshTokenModel;
 import com.ashu.learning.models.User;
+import com.ashu.learning.repository.RefreshTokenRepository;
 import com.ashu.learning.repository.UserRepository;
 import com.ashu.learning.utils.MailUtil;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
+import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -24,6 +29,7 @@ public class AuthService {
     private final AuthUtil authUtil;
     private final AuthenticationManager authenticationManager;
     private final MailUtil mailUtil;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     public RegistrationResponseDTO register(
         RegistrationRequestDTO registrationRequestDTO
@@ -76,7 +82,8 @@ public class AuthService {
         // userDetails.isCredentialsNonExpired()
         // userDetails.isEnabled()   <--- THIS ONE and check  so there is no need of manully cheking it
         String token = authUtil.generateAccessToken(user);
-        return new LoginResponseDTO(token, user.getId());
+        String refreshToken = authUtil.generateRefreshToken(user);
+        return new LoginResponseDTO(token, refreshToken, user.getId());
     }
 
     public boolean verifyOtp(VerifyOtpRequest request) {
@@ -92,5 +99,39 @@ public class AuthService {
             .findByEmail(email)
             .orElseThrow(() -> new RuntimeException("User not found"));
         mailUtil.resendOtp(user);
+    }
+
+    public LoginResponseDTO verifyRefreshToken(HttpServletRequest request) {
+        String authorizationToken = request.getHeader("Authorization");
+
+        if (
+            authorizationToken == null ||
+            !authorizationToken.startsWith("Bearer ")
+        ) {
+            throw new RuntimeException("Refresh Token is not there");
+        }
+        String refreshToken = authorizationToken.split("Bearer ")[1];
+
+        RefreshTokenModel token = refreshTokenRepository
+            .findByToken(refreshToken)
+            .orElseThrow(() -> new RuntimeException("Invalid refresh Token"));
+
+        Instant expiryInstant = token
+            .getExpiryDateTime()
+            .atZone(ZoneId.systemDefault())
+            .toInstant();
+        if (expiryInstant.isBefore(Instant.now())) {
+            throw new RuntimeException("Refresh token expired");
+        }
+
+        User user = token.getUser();
+        String newAccessToken = authUtil.generateAccessToken(user);
+        String newRefreshToken = authUtil.generateRefreshToken(user);
+
+        return new LoginResponseDTO(
+            newAccessToken,
+            newRefreshToken,
+            user.getId()
+        );
     }
 }
