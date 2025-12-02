@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/private")
+@RequestMapping("/user")
 @Tag(name = "Private Controller", description = "private APIs")
 public class PrivateController {
 

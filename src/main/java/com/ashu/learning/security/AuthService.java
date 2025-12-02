@@ -7,6 +7,7 @@ import com.ashu.learning.dto.auth.registration.RegistrationRequestDTO;
 import com.ashu.learning.dto.auth.registration.RegistrationResponseDTO;
 import com.ashu.learning.models.RefreshTokenModel;
 import com.ashu.learning.models.User;
+import com.ashu.learning.models.enums.Role;
 import com.ashu.learning.repository.RefreshTokenRepository;
 import com.ashu.learning.repository.UserRepository;
 import com.ashu.learning.utils.MailUtil;
@@ -53,6 +54,7 @@ public class AuthService {
                 .email(registrationRequestDTO.getEmail())
                 .isVerified(false)
                 .isEnabled(false)
+                .role(Role.ROLE_USER)
                 .build()
         );
 

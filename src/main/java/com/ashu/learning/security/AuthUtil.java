@@ -31,6 +31,7 @@ public class AuthUtil {
         return Jwts.builder()
             .subject(user.getUsername())
             .claim("userId", user.getId().toString()) // what is this for. what is the difference between the claims and claim
+            .claim("role", user.getRole().name())
             .issuedAt(new Date())
             .expiration(new Date(System.currentTimeMillis() + 10 * 60 * 1000))
             .signWith(getSecretKey())
@@ -41,6 +42,7 @@ public class AuthUtil {
         String refreshToken = Jwts.builder()
             .subject(user.getUsername())
             .claim("userId", user.getId().toString())
+            .claim("role", user.getRole().name())
             .issuedAt(new Date())
             .expiration(
                 new Date(System.currentTimeMillis() + 30 * 60 * 60 * 1000)
